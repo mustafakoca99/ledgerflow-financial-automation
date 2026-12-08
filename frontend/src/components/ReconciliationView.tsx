@@ -4,14 +4,14 @@ import { api, ApiError, downloadPdf, formatDate, formatMoney } from '../api';
 import type { BankTransaction, ReconciliationSummary } from '../types';
 
 const SAMPLE_CSV = `ExternalId,Date,Amount,Currency,Direction,CounterpartyName,CounterpartyIban,Reference
-BNK-TX-9910,${new Date().toISOString().slice(0, 10)},24000.00,TRY,Debit,Apex ERP Consulting A.S.,TR330006100519786457841326,EFT INV-2026-1004 SETTLEMENT
+BNK-TX-9910,${new Date().toISOString().slice(0, 10)},24000.00,TRY,Debit,Vendor D,TR330006100519786457841326,EFT INV-2026-1004 SETTLEMENT
 BNK-TX-9911,${new Date().toISOString().slice(0, 10)},1850.00,TRY,Debit,Unrecognized Wire Fee,TR330006100519786457841326,MISC BANK CHARGE`;
 
 export function ReconciliationView() {
   const [summary, setSummary] = useState<ReconciliationSummary | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [csvContent, setCsvContent] = useState(SAMPLE_CSV);
-  const [bankName, setBankName] = useState('Garanti BBVA Corporate');
+  const [bankName, setBankName] = useState('Main Bank Account');
   const [manualTx, setManualTx] = useState<BankTransaction | null>(null);
   const [selectedPaymentId, setSelectedPaymentId] = useState('');
   const [postVarianceFee, setPostVarianceFee] = useState(true);

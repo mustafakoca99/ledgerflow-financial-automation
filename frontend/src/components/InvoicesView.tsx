@@ -29,8 +29,8 @@ export function InvoicesView() {
 
   // Create form state
   const [invoiceNumber, setInvoiceNumber] = useState(`INV-2026-${Math.floor(2000 + Math.random() * 7000)}`);
-  const [vendorName, setVendorName] = useState('Anatolia Cloud Systems A.S.');
-  const [vendorTaxId, setVendorTaxId] = useState('9012345678');
+  const [vendorName, setVendorName] = useState('Vendor F');
+  const [vendorTaxId, setVendorTaxId] = useState('1000000006');
   const [vendorIban, setVendorIban] = useState('TR330006100519786457841326');
   const [currency, setCurrency] = useState('TRY');
   const [dueDate, setDueDate] = useState(() => new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));

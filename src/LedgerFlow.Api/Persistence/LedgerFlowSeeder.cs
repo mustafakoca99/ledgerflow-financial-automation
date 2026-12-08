@@ -24,20 +24,20 @@ public static class LedgerFlowSeeder
 
         var companyIban = IbanValidator.GenerateValidIban("TR", "0006200012345678901234");
         var company = Company.Create(
-            "Anatolia Precision Technologies A.S.",
-            "3240987654",
+            "LedgerFlow",
+            "0000000001",
             "TRY",
             companyIban);
         db.Companies.Add(company);
 
         var pwHash = passwordHasher.Hash(DemoPassword);
 
-        var admin = AppUser.Create(company.Id, "admin@ledgerflow.io", "Mustafa Yilmaz", pwHash, [LedgerFlowRoles.Admin, LedgerFlowRoles.CFO]);
-        var accountant = AppUser.Create(company.Id, "accountant@ledgerflow.io", "Ayse Demir", pwHash, [LedgerFlowRoles.Accountant]);
-        var manager = AppUser.Create(company.Id, "manager@ledgerflow.io", "Mehmet Kaya", pwHash, [LedgerFlowRoles.Manager]);
-        var director = AppUser.Create(company.Id, "director@ledgerflow.io", "Zeynep Arslan", pwHash, [LedgerFlowRoles.FinanceDirector]);
-        var cfo = AppUser.Create(company.Id, "cfo@ledgerflow.io", "Can Ozturk", pwHash, [LedgerFlowRoles.CFO]);
-        var auditor = AppUser.Create(company.Id, "auditor@ledgerflow.io", "Elif Sahin", pwHash, [LedgerFlowRoles.Auditor]);
+        var admin = AppUser.Create(company.Id, "admin@ledgerflow.io", "Admin", pwHash, [LedgerFlowRoles.Admin, LedgerFlowRoles.CFO]);
+        var accountant = AppUser.Create(company.Id, "accountant@ledgerflow.io", "Accountant", pwHash, [LedgerFlowRoles.Accountant]);
+        var manager = AppUser.Create(company.Id, "manager@ledgerflow.io", "Manager", pwHash, [LedgerFlowRoles.Manager]);
+        var director = AppUser.Create(company.Id, "director@ledgerflow.io", "Finance Director", pwHash, [LedgerFlowRoles.FinanceDirector]);
+        var cfo = AppUser.Create(company.Id, "cfo@ledgerflow.io", "CFO", pwHash, [LedgerFlowRoles.CFO]);
+        var auditor = AppUser.Create(company.Id, "auditor@ledgerflow.io", "Auditor", pwHash, [LedgerFlowRoles.Auditor]);
 
         db.Users.AddRange(admin, accountant, manager, director, cfo, auditor);
 
@@ -90,10 +90,10 @@ public static class LedgerFlowSeeder
         var apexIban = IbanValidator.GenerateValidIban("TR", "0004600055443322110099");
         var marmaraIban = IbanValidator.GenerateValidIban("TR", "0006700011223344556677");
 
-        // --- Invoice 1: Paid & Auto-Reconciled (CloudScale Infrastructure, 36,000 TRY) ---
+        // --- Invoice 1: Paid & Auto-Reconciled (Vendor A, 36,000 TRY) ---
         var inv1 = Invoice.Create(
-            company.Id, "INV-2026-1001", "CloudScale Infrastructure Ltd.", "8110445566", cloudScaleIban, "TRY",
-            now.AddDays(-12), now.AddDays(18), "Q4 Kubernetes cluster & managed PostgreSQL hosting", accountant.Id,
+            company.Id, "INV-2026-1001", "Vendor A", "1000000001", cloudScaleIban, "TRY",
+            now.AddDays(-12), now.AddDays(18), "Cloud infrastructure & managed database hosting", accountant.Id,
             [("Production Cloud Cluster & Managed DB", 1m, 30_000m, 20m, StandardAccountCodes.VendorServicesExpense)]);
         inv1.Submit();
         var wf1 = ApprovalWorkflow.Start(company.Id, inv1.Id, inv1.InvoiceNumber, inv1.VendorName, inv1.TotalAmount, inv1.Currency, accountant.Id, tier2.Name, tier2.GetRequiredRoles());
@@ -105,7 +105,7 @@ public static class LedgerFlowSeeder
             company.Id, "JE-20261203-00002", $"AP-{inv1.InvoiceNumber}", "Invoices", inv1.Id,
             $"Invoice approval accrual for {inv1.VendorName} ({inv1.InvoiceNumber})", "TRY", now.AddDays(-10), director.Id,
             [
-                (vendorExp, 30_000m, 0m, "CloudScale hosting net expense"),
+                (vendorExp, 30_000m, 0m, "Vendor A hosting net expense"),
                 (vat, 6_000m, 0m, "Input VAT 20%"),
                 (ap, 0m, 36_000m, "Accounts Payable accrual")
             ]);
@@ -131,8 +131,8 @@ public static class LedgerFlowSeeder
 
         // --- Invoice 2: Paid, Bank debited +45 TRY wire fee -> AmountMismatch Discrepancy ---
         var inv2 = Invoice.Create(
-            company.Id, "INV-2026-1002", "Bosphorus Logistics A.S.", "5220998877", bosphorusIban, "TRY",
-            now.AddDays(-10), now.AddDays(5), "Hardware delivery & customs freight", accountant.Id,
+            company.Id, "INV-2026-1002", "Vendor B", "1000000002", bosphorusIban, "TRY",
+            now.AddDays(-10), now.AddDays(5), "Hardware delivery & logistics", accountant.Id,
             [("Server Rack Freight & Insurance", 1m, 12_000m, 20m, StandardAccountCodes.OperatingExpense)]);
         inv2.Submit();
         var wf2 = ApprovalWorkflow.Start(company.Id, inv2.Id, inv2.InvoiceNumber, inv2.VendorName, inv2.TotalAmount, inv2.Currency, accountant.Id, tier1.Name, tier1.GetRequiredRoles());
@@ -143,7 +143,7 @@ public static class LedgerFlowSeeder
             company.Id, "JE-20261205-00004", $"AP-{inv2.InvoiceNumber}", "Invoices", inv2.Id,
             $"Invoice approval accrual for {inv2.VendorName} ({inv2.InvoiceNumber})", "TRY", now.AddDays(-8), manager.Id,
             [
-                (opex, 12_000m, 0m, "Bosphorus freight expense"),
+                (opex, 12_000m, 0m, "Vendor B logistics expense"),
                 (vat, 2_400m, 0m, "Input VAT 20%"),
                 (ap, 0m, 14_400m, "Accounts Payable accrual")
             ]);
@@ -169,8 +169,8 @@ public static class LedgerFlowSeeder
 
         // --- Invoice 3: High-Value Tier 3 Pending Approval (Manager approved, awaiting FinanceDirector -> CFO) ---
         var inv3 = Invoice.Create(
-            company.Id, "INV-2026-1003", "Nordic Security Audit GmbH", "DE299881122", nordicIban, "TRY",
-            now.AddDays(-5), now.AddDays(25), "Annual PCI-DSS & SOC2 Penetration Testing Engagement", accountant.Id,
+            company.Id, "INV-2026-1003", "Vendor C", "1000000003", nordicIban, "TRY",
+            now.AddDays(-5), now.AddDays(25), "Annual PCI-DSS & SOC2 Security Audit", accountant.Id,
             [
                 ("PCI-DSS Infrastructure Audit", 1m, 52_000m, 20m, StandardAccountCodes.VendorServicesExpense),
                 ("SOC2 Type II Penetration Test", 1m, 25_000m, 20m, StandardAccountCodes.VendorServicesExpense)
@@ -178,13 +178,13 @@ public static class LedgerFlowSeeder
         inv3.Submit();
         var wf3 = ApprovalWorkflow.Start(company.Id, inv3.Id, inv3.InvoiceNumber, inv3.VendorName, inv3.TotalAmount, inv3.Currency, accountant.Id, tier3.Name, tier3.GetRequiredRoles());
         inv3.MarkPendingApproval(wf3.Id);
-        wf3.ApproveCurrentStep(manager.Id, manager.Email, manager.GetRoles(), "Scope & deliverables verified by security lead.");
+        wf3.ApproveCurrentStep(manager.Id, manager.Email, manager.GetRoles(), "Scope & deliverables verified.");
 
         // --- Invoice 4: Approved & Ready for Idempotent Payment (Overdue by 2 days to show Aging!) ---
         var inv4 = Invoice.Create(
-            company.Id, "INV-2026-1004", "Apex ERP Consulting A.S.", "6140332211", apexIban, "TRY",
-            now.AddDays(-20), now.AddDays(-2), "Ledger integration & treasury API consulting", accountant.Id,
-            [("Senior ERP Architect Retainer", 40m, 500m, 20m, StandardAccountCodes.VendorServicesExpense)]);
+            company.Id, "INV-2026-1004", "Vendor D", "1000000004", apexIban, "TRY",
+            now.AddDays(-20), now.AddDays(-2), "ERP integration consulting", accountant.Id,
+            [("ERP Integration Consulting", 40m, 500m, 20m, StandardAccountCodes.VendorServicesExpense)]);
         inv4.Submit();
         var wf4 = ApprovalWorkflow.Start(company.Id, inv4.Id, inv4.InvoiceNumber, inv4.VendorName, inv4.TotalAmount, inv4.Currency, accountant.Id, tier2.Name, tier2.GetRequiredRoles());
         inv4.MarkPendingApproval(wf4.Id);
@@ -206,9 +206,9 @@ public static class LedgerFlowSeeder
 
         // --- Invoice 5: Draft ready to submit ---
         var inv5 = Invoice.Create(
-            company.Id, "INV-2026-1005", "Marmara Office & Equipment Ltd.", "7350112233", marmaraIban, "TRY",
-            now.AddDays(-1), now.AddDays(29), "Ergonomic monitors & conference room audio", accountant.Id,
-            [("4K Ultrawide Monitors", 2m, 3_500m, 20m, StandardAccountCodes.OperatingExpense)]);
+            company.Id, "INV-2026-1005", "Vendor E", "1000000005", marmaraIban, "TRY",
+            now.AddDays(-1), now.AddDays(29), "Office hardware & monitors", accountant.Id,
+            [("Monitors", 2m, 3_500m, 20m, StandardAccountCodes.OperatingExpense)]);
 
         db.Invoices.AddRange(inv1, inv2, inv3, inv4, inv5);
         db.ApprovalWorkflows.AddRange(wf1, wf2, wf3, wf4);
@@ -216,16 +216,16 @@ public static class LedgerFlowSeeder
         db.PaymentOrders.AddRange(pay1, pay2);
 
         // --- Bank Statement Import & Automated Reconciliation Demo ---
-        var stmtImport = BankStatementImport.Create(company.Id, "garanti_corporate_dec2026.csv", "Garanti BBVA Corporate", companyIban, 3, 0, accountant.Id);
+        var stmtImport = BankStatementImport.Create(company.Id, "bank_statement_dec2026.csv", "Main Bank Account", companyIban, 3, 0, accountant.Id);
         var btx1 = BankTransaction.Create(
             company.Id, stmtImport.Id, "BNK-TX-9901", now.AddDays(-9), 36_000m, "TRY",
-            BankTransactionDirection.Debit, "CloudScale Infrastructure Ltd.", cloudScaleIban, "EFT PAY-20261204-00001 INV-2026-1001");
+            BankTransactionDirection.Debit, "Vendor A", cloudScaleIban, "EFT PAY-20261204-00001 INV-2026-1001");
         var btx2 = BankTransaction.Create(
             company.Id, stmtImport.Id, "BNK-TX-9902", now.AddDays(-6), 14_445m, "TRY",
-            BankTransactionDirection.Debit, "Bosphorus Logistics A.S.", bosphorusIban, "WIRE PAY-20261206-00002 INCL 45 TRY FEE");
+            BankTransactionDirection.Debit, "Vendor B", bosphorusIban, "WIRE PAY-20261206-00002 INCL 45 TRY FEE");
         var btx3 = BankTransaction.Create(
             company.Id, stmtImport.Id, "BNK-TX-9903", now.AddDays(-3), 3_250m, "TRY",
-            BankTransactionDirection.Debit, "Unknown SaaS Charge USD-CONV", IbanValidator.GenerateValidIban("TR", "0001500088776655443322"), "CARD AUTO DEBIT REF-88291");
+            BankTransactionDirection.Debit, "Unrecognized Debit", IbanValidator.GenerateValidIban("TR", "0001500088776655443322"), "CARD AUTO DEBIT REF-88291");
 
         var match1 = ReconciliationMatch.Create(
             company.Id, btx1.Id, pay1.Id, inv1.Id, pay1.PaymentReference,

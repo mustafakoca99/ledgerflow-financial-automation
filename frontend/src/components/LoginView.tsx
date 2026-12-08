@@ -8,12 +8,12 @@ interface LoginViewProps {
 }
 
 const DEMO_ACCOUNTS = [
-  { email: 'admin@ledgerflow.io', label: 'Mustafa Yilmaz', role: 'Admin, CFO' },
-  { email: 'accountant@ledgerflow.io', label: 'Ayse Demir', role: 'Accountant (Invoice Creator)' },
-  { email: 'manager@ledgerflow.io', label: 'Mehmet Kaya', role: 'Manager (Tier 1 Approver)' },
-  { email: 'director@ledgerflow.io', label: 'Zeynep Arslan', role: 'FinanceDirector (Tier 2)' },
-  { email: 'cfo@ledgerflow.io', label: 'Can Ozturk', role: 'CFO (Tier 3 Approver)' },
-  { email: 'auditor@ledgerflow.io', label: 'Elif Sahin', role: 'Auditor (Read-Only)' },
+  { email: 'admin@ledgerflow.io', label: 'Admin', role: 'Admin, CFO' },
+  { email: 'accountant@ledgerflow.io', label: 'Accountant', role: 'Accountant (Invoice Creator)' },
+  { email: 'manager@ledgerflow.io', label: 'Manager', role: 'Manager (Tier 1 Approver)' },
+  { email: 'director@ledgerflow.io', label: 'Finance Director', role: 'FinanceDirector (Tier 2)' },
+  { email: 'cfo@ledgerflow.io', label: 'CFO', role: 'CFO (Tier 3 Approver)' },
+  { email: 'auditor@ledgerflow.io', label: 'Auditor', role: 'Auditor (Read-Only)' },
 ];
 
 export function LoginView({ onAuthenticated }: LoginViewProps) {
