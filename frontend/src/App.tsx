@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   LogOut,
 } from 'lucide-react';
-import { api, getAuthToken, setAuthToken } from './api';
+import { api, getAuthToken, setAuthToken, trRole } from './api';
 import type { UserProfile } from './types';
 import { LoginView } from './components/LoginView';
 import { DashboardView } from './components/DashboardView';
@@ -23,13 +23,13 @@ import { AuditView } from './components/AuditView';
 type TabKey = 'dashboard' | 'invoices' | 'approvals' | 'payments' | 'ledger' | 'reconciliation' | 'audit';
 
 const NAV_ITEMS: { key: TabKey; label: string; subtitle: string; icon: typeof LayoutDashboard }[] = [
-  { key: 'dashboard', label: 'Executive Overview', subtitle: 'Treasury KPIs, AP Aging & Outbox Telemetry', icon: LayoutDashboard },
-  { key: 'invoices', label: 'Invoices', subtitle: 'Vendor Intake, MOD-97 IBAN Validation & Reversals', icon: FileText },
-  { key: 'approvals', label: 'Approval Workflow', subtitle: 'Multi-Stage Policy Matrix & Segregation of Duties', icon: CheckSquare },
-  { key: 'payments', label: 'Payments', subtitle: 'Idempotent Payment Instructions & Settlement', icon: CreditCard },
-  { key: 'ledger', label: 'Double-Entry Ledger', subtitle: 'Chart of Accounts, Trial Balance & Immutable Journals', icon: BookOpen },
-  { key: 'reconciliation', label: 'Bank Reconciliation', subtitle: 'CSV Statement Import, Matching Engine & Discrepancies', icon: GitCompareArrows },
-  { key: 'audit', label: 'Audit & Outbox', subtitle: 'SHA-256 Hash-Chained Audit Trail & Event Pipeline', icon: ShieldCheck },
+  { key: 'dashboard', label: 'Genel Bakış', subtitle: 'Nakit Durumu, Borç Yaşlandırma ve Outbox Özeti', icon: LayoutDashboard },
+  { key: 'invoices', label: 'Faturalar', subtitle: 'Fatura Girişi, MOD-97 IBAN Kontrolü ve Ters Kayıt', icon: FileText },
+  { key: 'approvals', label: 'Onay Süreçleri', subtitle: 'Çok Aşamalı Onay Kuralları ve Görevler Ayrılığı', icon: CheckSquare },
+  { key: 'payments', label: 'Ödeme Talimatları', subtitle: 'Idempotent Ödeme Yönetimi ve Mahsup', icon: CreditCard },
+  { key: 'ledger', label: 'Çift Taraflı Muhasebe', subtitle: 'Hesap Planı, Mizan ve Değiştirilemez Yevmiye', icon: BookOpen },
+  { key: 'reconciliation', label: 'Banka Mutabakatı', subtitle: 'CSV Ekstre İçe Aktarma, Eşleştirme Motoru ve Uyuşmazlıklar', icon: GitCompareArrows },
+  { key: 'audit', label: 'Denetim ve Outbox', subtitle: 'SHA-256 Zincirli Denetim İzi ve Olay Kuyruğu', icon: ShieldCheck },
 ];
 
 export function App() {
@@ -55,7 +55,7 @@ export function App() {
   }, []);
 
   if (bootstrapping) {
-    return <div style={{ padding: 40, textAlign: 'center' }}>Initializing LedgerFlow Financial Operations Platform...</div>;
+    return <div style={{ padding: 40, textAlign: 'center' }}>LedgerFlow Finansal Operasyon Platformu yükleniyor...</div>;
   }
 
   if (!user) {
@@ -71,7 +71,7 @@ export function App() {
           <div className="brand-mark">LF</div>
           <div>
             <div className="brand-title">LedgerFlow</div>
-            <div className="brand-sub">{user.companyName}</div>
+            <div className="brand-sub">Finansal Operasyon</div>
           </div>
         </div>
 
@@ -96,7 +96,7 @@ export function App() {
           <div className="user-chip-meta">{user.email}</div>
           <div className="role-pills">
             {user.roles.map((r) => (
-              <span key={r} className="role-pill">{r}</span>
+              <span key={r} className="role-pill">{trRole(r)}</span>
             ))}
           </div>
           <button
@@ -107,7 +107,7 @@ export function App() {
               setUser(null);
             }}
           >
-            <LogOut size={13} /> Switch User / Sign Out
+            <LogOut size={13} /> Kullanıcı Değiştir / Çıkış
           </button>
         </div>
       </aside>
@@ -120,7 +120,7 @@ export function App() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="badge badge-info mono">{user.baseCurrency}</span>
-            <span className="badge badge-success">Modular Monolith • .NET 10</span>
+            <span className="badge badge-success">Modüler Monolith • .NET 10</span>
           </div>
         </header>
 

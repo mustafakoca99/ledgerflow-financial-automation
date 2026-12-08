@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Scale, RotateCcw, Plus, FileDown, CheckCircle2 } from 'lucide-react';
-import { api, ApiError, downloadPdf, formatDateTime, formatMoney } from '../api';
+import { api, ApiError, downloadPdf, formatDateTime, formatMoney, trAccountType, trModule, trStatus } from '../api';
 import type { JournalEntry, LedgerAccount, TrialBalance } from '../types';
 
 export function LedgerView() {
@@ -8,8 +8,8 @@ export function LedgerView() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [trialBalance, setTrialBalance] = useState<TrialBalance | null>(null);
   const [showAdj, setShowAdj] = useState(false);
-  const [adjRef, setAdjRef] = useState(`ADJ-${Date.now().toString().slice(-5)}`);
-  const [adjDesc, setAdjDesc] = useState('Month-end accrued cloud infrastructure adjustment');
+  const [adjRef, setAdjRef] = useState(`DUZ-${Date.now().toString().slice(-5)}`);
+  const [adjDesc, setAdjDesc] = useState('Dönem sonu gider tahakkuku düzeltme kaydı');
   const [debitCode, setDebitCode] = useState('6000');
   const [creditCode, setCreditCode] = useState('2100');
   const [adjAmount, setAdjAmount] = useState('4500');
@@ -27,18 +27,20 @@ export function LedgerView() {
   }, []);
 
   async function handleReverse(entry: JournalEntry) {
-    const reason = window.prompt(`Post Immutable Reversal Entry for ${entry.entryNumber}\n(Original entry will remain preserved for audit traceability)\nReason:`);
+    const reason = window.prompt(
+      `${entry.entryNumber} İçin Ters Yevmiye Kaydı\n(Orijinal kayıt denetim izi için korunur, karşı fiş oluşturulur)\nGerekçe:`
+    );
     if (!reason) return;
     setFeedback(null);
     try {
       await api.reverseJournalEntry(entry.id, reason);
       setFeedback({
         type: 'success',
-        text: `Compensating reversal journal posted for ${entry.entryNumber}. Debits & Credits remain 100% balanced.`,
+        text: `${entry.entryNumber} için karşı ters yevmiye kaydı oluşturuldu. Borç ve Alacak dengesi %100 korundu.`,
       });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Reversal failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Ters kayıt oluşturulamadı.' });
     }
   }
 
@@ -57,11 +59,11 @@ export function LedgerView() {
         ],
       });
       setShowAdj(false);
-      setAdjRef(`ADJ-${Date.now().toString().slice(-5)}`);
-      setFeedback({ type: 'success', text: 'Balanced double-entry adjustment journal posted!' });
+      setAdjRef(`DUZ-${Date.now().toString().slice(-5)}`);
+      setFeedback({ type: 'success', text: 'Dengeli çift taraflı düzeltme yevmiyesi işlendi!' });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Adjustment posting failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Düzeltme kaydı başarısız oldu.' });
     }
   }
 
@@ -70,7 +72,7 @@ export function LedgerView() {
       {feedback && (
         <div className={`alert alert-${feedback.type}`}>
           <span>{feedback.text}</span>
-          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Dismiss</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Kapat</button>
         </div>
       )}
 
@@ -78,21 +80,21 @@ export function LedgerView() {
         <div className="card">
           <div className="card-header">
             <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Scale size={16} /> Double-Entry Trial Balance Verification
+              <Scale size={16} /> Çift Taraflı Mizan (Trial Balance)
             </h3>
             <div className="actions-row">
               <span className={`badge ${trialBalance.isBalanced ? 'badge-success' : 'badge-danger'}`}>
                 <CheckCircle2 size={12} />
-                {trialBalance.isBalanced ? 'BALANCED (DR == CR)' : 'OUT OF BALANCE'}
+                {trialBalance.isBalanced ? 'DENGEDE (BORÇ == ALACAK)' : 'DENGE HATASI'}
               </span>
               <button className="btn btn-secondary btn-sm" onClick={() => setShowAdj(true)}>
-                <Plus size={13} /> Post Adjustment
+                <Plus size={13} /> Düzeltme Fişi Kes
               </button>
               <button
                 className="btn btn-primary btn-sm"
-                onClick={() => void downloadPdf('/api/reports/trial-balance.pdf', 'LedgerFlow-TrialBalance.pdf')}
+                onClick={() => void downloadPdf('/api/reports/trial-balance.pdf', 'LedgerFlow-Mizan.pdf')}
               >
-                <FileDown size={13} /> Trial Balance PDF
+                <FileDown size={13} /> Mizan PDF
               </button>
             </div>
           </div>
@@ -101,12 +103,12 @@ export function LedgerView() {
             <table>
               <thead>
                 <tr>
-                  <th>Code</th>
-                  <th>Account Name</th>
-                  <th>Type</th>
-                  <th className="text-right">Cumulative Debit</th>
-                  <th className="text-right">Cumulative Credit</th>
-                  <th className="text-right">Net Balance</th>
+                  <th>Hesap Kodu</th>
+                  <th>Hesap Adı</th>
+                  <th>Tür</th>
+                  <th className="text-right">Toplam Borç</th>
+                  <th className="text-right">Toplam Alacak</th>
+                  <th className="text-right">Net Bakiye</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,7 +116,7 @@ export function LedgerView() {
                   <tr key={r.accountCode}>
                     <td className="mono" style={{ fontWeight: 700 }}>{r.accountCode}</td>
                     <td style={{ fontWeight: 500 }}>{r.accountName}</td>
-                    <td><span className="badge badge-neutral">{r.accountType}</span></td>
+                    <td><span className="badge badge-neutral">{trAccountType(r.accountType)}</span></td>
                     <td className="text-right mono">{formatMoney(r.totalDebit, trialBalance.currency)}</td>
                     <td className="text-right mono">{formatMoney(r.totalCredit, trialBalance.currency)}</td>
                     <td className="text-right mono" style={{ fontWeight: 700 }}>
@@ -123,10 +125,10 @@ export function LedgerView() {
                   </tr>
                 ))}
                 <tr style={{ background: '#eef2ff', fontWeight: 700 }}>
-                  <td colSpan={3}>GRAND TOTALS (Invariant: Total Debits === Total Credits)</td>
+                  <td colSpan={3}>GENEL TOPLAMLAR (Kural: Toplam Borç === Toplam Alacak)</td>
                   <td className="text-right mono">{formatMoney(trialBalance.grandTotalDebit, trialBalance.currency)}</td>
                   <td className="text-right mono">{formatMoney(trialBalance.grandTotalCredit, trialBalance.currency)}</td>
-                  <td className="text-right mono" style={{ color: '#047857' }}>0.00 Diff</td>
+                  <td className="text-right mono" style={{ color: '#047857' }}>0,00 Fark</td>
                 </tr>
               </tbody>
             </table>
@@ -136,8 +138,8 @@ export function LedgerView() {
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Immutable Double-Entry Journal Entries</h3>
-          <span className="badge badge-neutral">Append-Only • Corrections via Reversals Only</span>
+          <h3 className="card-title">Değiştirilemez Çift Taraflı Yevmiye Defteri</h3>
+          <span className="badge badge-neutral">Silme Yok • Düzeltmeler Yalnızca Ters Kayıtla Yapılır</span>
         </div>
 
         {entries.map((entry) => (
@@ -155,36 +157,36 @@ export function LedgerView() {
               <div>
                 <span className="mono" style={{ fontWeight: 700, marginRight: 10 }}>{entry.entryNumber}</span>
                 <span className={`badge ${entry.entryType === 'Reversal' ? 'badge-warning' : entry.entryType === 'Adjustment' ? 'badge-info' : 'badge-neutral'}`} style={{ marginRight: 6 }}>
-                  {entry.entryType}
+                  {trStatus(entry.entryType)}
                 </span>
                 <span className={`badge ${entry.status === 'Reversed' ? 'badge-danger' : 'badge-success'}`}>
-                  {entry.status}
+                  {trStatus(entry.status)}
                 </span>
                 <span style={{ marginLeft: 10, fontSize: 13, fontWeight: 500 }}>{entry.description}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ fontSize: 12, color: '#64748b' }}>
-                  {entry.sourceModule} • {formatDateTime(entry.entryDateUtc)}
+                  {trModule(entry.sourceModule)} • {formatDateTime(entry.entryDateUtc)}
                 </span>
                 {entry.status === 'Posted' && entry.entryType !== 'Reversal' && (
                   <button className="btn btn-secondary btn-sm" onClick={() => void handleReverse(entry)}>
-                    <RotateCcw size={12} /> Reverse Entry
+                    <RotateCcw size={12} /> Ters Kayıt Al
                   </button>
                 )}
               </div>
             </div>
             {entry.reversalReason && (
               <div style={{ fontSize: 12, color: '#b91c1c', marginBottom: 8 }}>
-                Reversed reason: {entry.reversalReason}
+                Ters kayıt gerekçesi: {entry.reversalReason}
               </div>
             )}
             <table>
               <thead>
                 <tr>
-                  <th>Account</th>
-                  <th>Line Description</th>
-                  <th className="text-right">Debit</th>
-                  <th className="text-right">Credit</th>
+                  <th>Hesap</th>
+                  <th>Satır Açıklaması</th>
+                  <th className="text-right">Borç</th>
+                  <th className="text-right">Alacak</th>
                 </tr>
               </thead>
               <tbody>
@@ -211,19 +213,19 @@ export function LedgerView() {
       {showAdj && (
         <div className="modal-backdrop" onClick={() => setShowAdj(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 14px' }}>Post Balanced Double-Entry Adjustment</h3>
+            <h3 style={{ margin: '0 0 14px' }}>Dengeli Düzeltme Yevmiyesi Kes</h3>
             <form onSubmit={handlePostAdjustment}>
               <div className="form-grid" style={{ marginBottom: 14 }}>
                 <div className="form-field">
-                  <label>Reference Number</label>
+                  <label>Referans Numarası</label>
                   <input className="mono" value={adjRef} onChange={(e) => setAdjRef(e.target.value)} required />
                 </div>
                 <div className="form-field">
-                  <label>Amount (TRY)</label>
+                  <label>Tutar (TRY)</label>
                   <input type="number" step="0.01" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} required />
                 </div>
                 <div className="form-field">
-                  <label>Debit Account</label>
+                  <label>Borç (Debit) Hesabı</label>
                   <select value={debitCode} onChange={(e) => setDebitCode(e.target.value)}>
                     {accounts.map((a) => (
                       <option key={a.code} value={a.code}>{a.code} — {a.name}</option>
@@ -231,7 +233,7 @@ export function LedgerView() {
                   </select>
                 </div>
                 <div className="form-field">
-                  <label>Credit Account</label>
+                  <label>Alacak (Credit) Hesabı</label>
                   <select value={creditCode} onChange={(e) => setCreditCode(e.target.value)}>
                     {accounts.map((a) => (
                       <option key={a.code} value={a.code}>{a.code} — {a.name}</option>
@@ -239,13 +241,13 @@ export function LedgerView() {
                   </select>
                 </div>
                 <div className="form-field" style={{ gridColumn: '1 / -1' }}>
-                  <label>Audit Description</label>
+                  <label>Denetim Açıklaması</label>
                   <input value={adjDesc} onChange={(e) => setAdjDesc(e.target.value)} required />
                 </div>
               </div>
               <div className="actions-row" style={{ justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAdj(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Post Balanced Entry</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowAdj(false)}>Vazgeç</button>
+                <button type="submit" className="btn btn-primary">Yevmiyeyi İşle</button>
               </div>
             </form>
           </div>

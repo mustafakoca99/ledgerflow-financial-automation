@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Send, RotateCcw, Search } from 'lucide-react';
-import { api, ApiError, formatDate, formatMoney } from '../api';
+import { api, ApiError, formatDate, formatMoney, trStatus } from '../api';
 import type { Invoice } from '../types';
 
 function statusBadge(status: string) {
@@ -27,15 +27,15 @@ export function InvoicesView() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
-  // Create form state
-  const [invoiceNumber, setInvoiceNumber] = useState(`INV-2026-${Math.floor(2000 + Math.random() * 7000)}`);
-  const [vendorName, setVendorName] = useState('Vendor F');
+  // Yeni fatura formu
+  const [invoiceNumber, setInvoiceNumber] = useState(`FAT-2026-${Math.floor(2000 + Math.random() * 7000)}`);
+  const [vendorName, setVendorName] = useState('Tedarikçi F');
   const [vendorTaxId, setVendorTaxId] = useState('1000000006');
   const [vendorIban, setVendorIban] = useState('TR330006100519786457841326');
   const [currency, setCurrency] = useState('TRY');
   const [dueDate, setDueDate] = useState(() => new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));
-  const [notes, setNotes] = useState('Monthly dedicated server cluster & SOC monitoring');
-  const [lineDesc, setLineDesc] = useState('Managed Infrastructure Retainer');
+  const [notes, setNotes] = useState('Aylık sunucu ve altyapı hizmeti');
+  const [lineDesc, setLineDesc] = useState('Yönetilen Altyapı Hizmeti');
   const [qty, setQty] = useState('1');
   const [unitPrice, setUnitPrice] = useState('18500');
   const [taxRate, setTaxRate] = useState('20');
@@ -76,11 +76,11 @@ export function InvoicesView() {
         ],
       });
       setShowCreate(false);
-      setInvoiceNumber(`INV-2026-${Math.floor(2000 + Math.random() * 7000)}`);
-      setFeedback({ type: 'success', text: `Invoice ${created.invoiceNumber} created (MOD-97 IBAN & totals validated).` });
+      setInvoiceNumber(`FAT-2026-${Math.floor(2000 + Math.random() * 7000)}`);
+      setFeedback({ type: 'success', text: `${created.invoiceNumber} numaralı fatura oluşturuldu (MOD-97 IBAN ve tutar kontrolü doğrulandı).` });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Failed to create invoice.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Fatura oluşturulamadı.' });
     }
   }
 
@@ -90,27 +90,27 @@ export function InvoicesView() {
       const updated = await api.submitInvoice(inv.id, inv.version);
       setFeedback({
         type: 'success',
-        text: `Invoice ${updated.invoiceNumber} submitted to multi-stage Approval Workflow.`,
+        text: `${updated.invoiceNumber} numaralı fatura çok aşamalı onay sürecine gönderildi.`,
       });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Submit failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Onaya gönderme başarısız oldu.' });
     }
   }
 
   async function handleReverse(inv: Invoice) {
-    const reason = window.prompt(`Immutable Reversal for ${inv.invoiceNumber}\nEnter audit reason (records are never deleted):`);
+    const reason = window.prompt(`${inv.invoiceNumber} için Ters Kayıt\nDenetim gerekçesi girin (finansal kayıtlar asla silinmez):`);
     if (!reason) return;
     setFeedback(null);
     try {
       await api.reverseInvoice(inv.id, reason, inv.version);
       setFeedback({
         type: 'success',
-        text: `Invoice ${inv.invoiceNumber} reversed with compensating Double-Entry reversal journal.`,
+        text: `${inv.invoiceNumber} numaralı fatura karşı çift taraflı ters yevmiye kaydıyla iptal edildi.`,
       });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Reversal failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Ters kayıt işlemi başarısız oldu.' });
     }
   }
 
@@ -122,7 +122,7 @@ export function InvoicesView() {
       {feedback && (
         <div className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-error'}`}>
           <span>{feedback.text}</span>
-          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Dismiss</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Kapat</button>
         </div>
       )}
 
@@ -131,7 +131,7 @@ export function InvoicesView() {
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <input
-                placeholder="Search invoice # or vendor..."
+                placeholder="Fatura no veya tedarikçi ara..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && void load()}
@@ -146,18 +146,18 @@ export function InvoicesView() {
               onChange={(e) => setStatusFilter(e.target.value)}
               style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #e2e8f0', fontSize: 13 }}
             >
-              <option value="">All Statuses</option>
-              <option value="Draft">Draft</option>
-              <option value="PendingApproval">PendingApproval</option>
-              <option value="Approved">Approved</option>
-              <option value="ScheduledForPayment">ScheduledForPayment</option>
-              <option value="Paid">Paid</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Reversed">Reversed</option>
+              <option value="">Tüm Durumlar</option>
+              <option value="Draft">Taslak</option>
+              <option value="PendingApproval">Onay Bekliyor</option>
+              <option value="Approved">Onaylandı</option>
+              <option value="ScheduledForPayment">Ödeme Planlandı</option>
+              <option value="Paid">Ödendi</option>
+              <option value="Rejected">Reddedildi</option>
+              <option value="Reversed">Ters Kayıt</option>
             </select>
           </div>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
-            <Plus size={15} /> New Invoice
+            <Plus size={15} /> Yeni Fatura
           </button>
         </div>
 
@@ -165,14 +165,14 @@ export function InvoicesView() {
           <table>
             <thead>
               <tr>
-                <th>Invoice #</th>
-                <th>Vendor &amp; IBAN</th>
-                <th>Due Date</th>
-                <th className="text-right">Net</th>
-                <th className="text-right">VAT</th>
-                <th className="text-right">Total</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>Fatura No</th>
+                <th>Tedarikçi ve IBAN</th>
+                <th>Vade Tarihi</th>
+                <th className="text-right">Net Tutar</th>
+                <th className="text-right">KDV</th>
+                <th className="text-right">Genel Toplam</th>
+                <th>Durum</th>
+                <th>İşlemler</th>
               </tr>
             </thead>
             <tbody>
@@ -180,7 +180,7 @@ export function InvoicesView() {
                 <tr key={inv.id}>
                   <td>
                     <div className="mono" style={{ fontWeight: 600 }}>{inv.invoiceNumber}</div>
-                    <div style={{ fontSize: 11, color: '#64748b' }}>v{inv.version}</div>
+                    <div style={{ fontSize: 11, color: '#64748b' }}>Sürüm v{inv.version}</div>
                   </td>
                   <td>
                     <div style={{ fontWeight: 600 }}>{inv.vendorName}</div>
@@ -188,7 +188,7 @@ export function InvoicesView() {
                   </td>
                   <td>
                     <div>{formatDate(inv.dueDateUtc)}</div>
-                    {inv.isOverdue && <span className="badge badge-danger" style={{ marginTop: 3 }}>Overdue</span>}
+                    {inv.isOverdue && <span className="badge badge-danger" style={{ marginTop: 3 }}>Vadesi Geçmiş</span>}
                   </td>
                   <td className="text-right mono">{formatMoney(inv.netAmount, inv.currency)}</td>
                   <td className="text-right mono">{formatMoney(inv.taxAmount, inv.currency)}</td>
@@ -196,21 +196,21 @@ export function InvoicesView() {
                     {formatMoney(inv.totalAmount, inv.currency)}
                   </td>
                   <td>
-                    <span className={`badge ${statusBadge(inv.status)}`}>{inv.status}</span>
+                    <span className={`badge ${statusBadge(inv.status)}`}>{trStatus(inv.status)}</span>
                     {inv.reversalReason && (
-                      <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 3 }}>Rev: {inv.reversalReason}</div>
+                      <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 3 }}>Ters Kayıt: {inv.reversalReason}</div>
                     )}
                   </td>
                   <td>
                     <div className="actions-row">
                       {inv.status === 'Draft' && (
                         <button className="btn btn-primary btn-sm" onClick={() => void handleSubmit(inv)}>
-                          <Send size={12} /> Submit
+                          <Send size={12} /> Onaya Gönder
                         </button>
                       )}
                       {(inv.status === 'Approved' || inv.status === 'Paid') && (
                         <button className="btn btn-secondary btn-sm" onClick={() => void handleReverse(inv)}>
-                          <RotateCcw size={12} /> Reverse
+                          <RotateCcw size={12} /> Ters Kayıt
                         </button>
                       )}
                     </div>
@@ -225,27 +225,27 @@ export function InvoicesView() {
       {showCreate && (
         <div className="modal-backdrop" onClick={() => setShowCreate(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 14px' }}>Upload / Register Vendor Invoice</h3>
+            <h3 style={{ margin: '0 0 14px' }}>Yeni Tedarikçi Faturası Oluştur</h3>
             <form onSubmit={handleCreate}>
               <div className="form-grid" style={{ marginBottom: 14 }}>
                 <div className="form-field">
-                  <label>Invoice Number</label>
+                  <label>Fatura Numarası</label>
                   <input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} required />
                 </div>
                 <div className="form-field">
-                  <label>Vendor Name</label>
+                  <label>Tedarikçi Adı</label>
                   <input value={vendorName} onChange={(e) => setVendorName(e.target.value)} required />
                 </div>
                 <div className="form-field">
-                  <label>Vendor Tax ID</label>
+                  <label>Vergi Numarası</label>
                   <input value={vendorTaxId} onChange={(e) => setVendorTaxId(e.target.value)} required />
                 </div>
                 <div className="form-field">
-                  <label>Vendor IBAN (ISO-7064 MOD-97 Checked)</label>
+                  <label>Tedarikçi IBAN (ISO-7064 MOD-97 Doğrulamalı)</label>
                   <input className="mono" value={vendorIban} onChange={(e) => setVendorIban(e.target.value)} required />
                 </div>
                 <div className="form-field">
-                  <label>Currency</label>
+                  <label>Para Birimi</label>
                   <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
                     <option value="TRY">TRY</option>
                     <option value="USD">USD</option>
@@ -254,32 +254,32 @@ export function InvoicesView() {
                   </select>
                 </div>
                 <div className="form-field">
-                  <label>Due Date</label>
+                  <label>Vade Tarihi</label>
                   <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
                 </div>
               </div>
 
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 14 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 10 }}>Line Item (Decimal Precision)</div>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 10 }}>Fatura Kalemi (Decimal Hassasiyet)</div>
                 <div className="form-grid">
                   <div className="form-field" style={{ gridColumn: '1 / -1' }}>
-                    <label>Description</label>
+                    <label>Açıklama</label>
                     <input value={lineDesc} onChange={(e) => setLineDesc(e.target.value)} required />
                   </div>
                   <div className="form-field">
-                    <label>Quantity</label>
+                    <label>Miktar</label>
                     <input type="number" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} required />
                   </div>
                   <div className="form-field">
-                    <label>Unit Price</label>
+                    <label>Birim Fiyat</label>
                     <input type="number" step="0.01" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} required />
                   </div>
                   <div className="form-field">
-                    <label>VAT %</label>
+                    <label>KDV Oranı (%)</label>
                     <input type="number" step="0.5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} required />
                   </div>
                   <div className="form-field">
-                    <label>Calculated Total</label>
+                    <label>Hesaplanan Toplam</label>
                     <div className="mono" style={{ padding: '8px 0', fontWeight: 700, fontSize: 15 }}>
                       {formatMoney(previewNet + previewTax, currency)}
                     </div>
@@ -288,16 +288,16 @@ export function InvoicesView() {
               </div>
 
               <div className="form-field" style={{ marginBottom: 16 }}>
-                <label>Notes</label>
+                <label>Notlar</label>
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} />
               </div>
 
               <div className="actions-row" style={{ justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowCreate(false)}>
-                  Cancel
+                  Vazgeç
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  Create Draft Invoice
+                  Taslak Fatura Oluştur
                 </button>
               </div>
             </form>

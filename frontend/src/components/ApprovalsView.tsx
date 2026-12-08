@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, X, ShieldAlert } from 'lucide-react';
-import { api, ApiError, formatDateTime, formatMoney } from '../api';
+import { api, ApiError, formatDateTime, formatMoney, trRole, trStatus } from '../api';
 import type { ApprovalRule, ApprovalWorkflow, UserProfile } from '../types';
 
 export function ApprovalsView({ user }: { user: UserProfile }) {
@@ -19,33 +19,37 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
   }, []);
 
   async function handleApprove(wf: ApprovalWorkflow) {
-    const comment = window.prompt(`Approve step ${wf.currentStepOrder} (${wf.currentRequiredRole}) for ${wf.invoiceNumber}:`, 'Verified and approved.');
+    const comment = window.prompt(
+      `${wf.invoiceNumber} — ${wf.currentStepOrder}. Aşama (${trRole(wf.currentRequiredRole ?? '')}) Onayı:\nOnay notu girin:`,
+      'Kontrol edildi ve onaylandı.'
+    );
     if (comment === null) return;
     setFeedback(null);
     try {
       const updated = await api.approveWorkflow(wf.id, comment, wf.version);
       setFeedback({
         type: 'success',
-        text: updated.status === 'Approved'
-          ? `Workflow fully approved! AP accrual double-entry journal posted automatically for ${wf.invoiceNumber}.`
-          : `Step approved! Escalated to ${updated.currentRequiredRole}.`,
+        text:
+          updated.status === 'Approved'
+            ? `Onay süreci tamamlandı! ${wf.invoiceNumber} için çift taraflı AP tahakkuk yevmiye kaydı otomatik oluşturuldu.`
+            : `Aşama onaylandı! Sıradaki yetkili role (${trRole(updated.currentRequiredRole ?? '')}) iletildi.`,
       });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Approval failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Onay işlemi başarısız oldu.' });
     }
   }
 
   async function handleReject(wf: ApprovalWorkflow) {
-    const reason = window.prompt(`Reject ${wf.invoiceNumber} — Enter mandatory rejection reason:`);
+    const reason = window.prompt(`${wf.invoiceNumber} Red İşlemi — Zorunlu ret gerekçesini girin:`);
     if (!reason) return;
     setFeedback(null);
     try {
       await api.rejectWorkflow(wf.id, reason, wf.version);
-      setFeedback({ type: 'success', text: `Workflow for ${wf.invoiceNumber} rejected.` });
+      setFeedback({ type: 'success', text: `${wf.invoiceNumber} onay süreci reddedildi.` });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Rejection failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Ret işlemi başarısız oldu.' });
     }
   }
 
@@ -54,25 +58,25 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
       {feedback && (
         <div className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-error'}`}>
           <span>{feedback.text}</span>
-          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Dismiss</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Kapat</button>
         </div>
       )}
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Multi-Stage Approval Authority Matrix</h3>
+          <h3 className="card-title">Çok Aşamalı Onay Yetki Matrisi</h3>
           <span className="badge badge-info">
-            <ShieldAlert size={12} /> Segregation of Duties Enforced
+            <ShieldAlert size={12} /> Görevler Ayrılığı (SoD) Aktif
           </span>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Policy Tier</th>
-                <th className="text-right">Min Threshold</th>
-                <th className="text-right">Max Threshold</th>
-                <th>Sequential Approval Chain</th>
+                <th>Onay Politikası</th>
+                <th className="text-right">Alt Eşik</th>
+                <th className="text-right">Üst Eşik</th>
+                <th>Sıralı Onay Zinciri</th>
               </tr>
             </thead>
             <tbody>
@@ -80,12 +84,12 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
                 <tr key={r.id}>
                   <td style={{ fontWeight: 600 }}>{r.name}</td>
                   <td className="text-right mono">{formatMoney(r.minAmount)}</td>
-                  <td className="text-right mono">{r.maxAmount ? formatMoney(r.maxAmount) : 'Unlimited'}</td>
+                  <td className="text-right mono">{r.maxAmount ? formatMoney(r.maxAmount) : 'Limitsiz'}</td>
                   <td>
                     <div className="stepper">
                       {r.requiredRoles.map((role, idx) => (
                         <span key={role} className="step-node">
-                          {idx + 1}. {role}
+                          {idx + 1}. {trRole(role)}
                         </span>
                       ))}
                     </div>
@@ -99,9 +103,9 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Approval Workflows</h3>
+          <h3 className="card-title">Onay Akışları</h3>
           <span style={{ fontSize: 12, color: '#64748b' }}>
-            Signed in as <strong>{user.fullName}</strong> ({user.roles.join(', ')})
+            Aktif Kullanıcı: <strong>{user.fullName}</strong> ({user.roles.map(trRole).join(', ')})
           </span>
         </div>
 
@@ -109,12 +113,12 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
           <table>
             <thead>
               <tr>
-                <th>Invoice &amp; Vendor</th>
-                <th className="text-right">Amount</th>
-                <th>Policy</th>
-                <th>Stage Progress</th>
-                <th>Status</th>
-                <th>Decision</th>
+                <th>Fatura ve Tedarikçi</th>
+                <th className="text-right">Tutar</th>
+                <th>Uygulanan Kural</th>
+                <th>Aşama İlerlemesi</th>
+                <th>Durum</th>
+                <th>Karar</th>
               </tr>
             </thead>
             <tbody>
@@ -134,9 +138,13 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
                         <span
                           key={s.id}
                           className={`step-node ${s.status.toLowerCase()}`}
-                          title={s.approverEmail ? `${s.approverEmail} (${formatDateTime(s.decidedAtUtc)}): ${s.comment ?? ''}` : s.status}
+                          title={
+                            s.approverEmail
+                              ? `${s.approverEmail} (${formatDateTime(s.decidedAtUtc)}): ${s.comment ?? ''}`
+                              : trStatus(s.status)
+                          }
                         >
-                          {s.stepOrder}. {s.requiredRole} ({s.status})
+                          {s.stepOrder}. {trRole(s.requiredRole)} ({trStatus(s.status)})
                         </span>
                       ))}
                     </div>
@@ -151,17 +159,17 @@ export function ApprovalsView({ user }: { user: UserProfile }) {
                             : 'badge-warning'
                       }`}
                     >
-                      {wf.status}
+                      {trStatus(wf.status)}
                     </span>
                   </td>
                   <td>
                     {wf.status === 'InProgress' ? (
                       <div className="actions-row">
                         <button className="btn btn-success btn-sm" onClick={() => void handleApprove(wf)}>
-                          <Check size={13} /> Approve
+                          <Check size={13} /> Onayla
                         </button>
                         <button className="btn btn-danger btn-sm" onClick={() => void handleReject(wf)}>
-                          <X size={13} /> Reject
+                          <X size={13} /> Reddet
                         </button>
                       </div>
                     ) : (

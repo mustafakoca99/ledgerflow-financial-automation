@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CreditCard, Play, RotateCcw, FileDown, Repeat } from 'lucide-react';
-import { api, ApiError, downloadPdf, formatDateTime, formatMoney } from '../api';
+import { api, ApiError, downloadPdf, formatDateTime, formatMoney, trMethod, trStatus } from '../api';
 import type { Invoice, PaymentOrder } from '../types';
 
 export function PaymentsView() {
@@ -9,7 +9,7 @@ export function PaymentsView() {
   const [selectedInvoiceId, setSelectedInvoiceId] = useState('');
   const [method, setMethod] = useState('Eft');
   const [executeImmediately, setExecuteImmediately] = useState(true);
-  const [idempotencyKey, setIdempotencyKey] = useState(() => `pay-key-${Date.now()}`);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => `odeme-key-${Date.now()}`);
   const [lastSubmitted, setLastSubmitted] = useState<{ invoiceId: string; method: string; executeImmediately: boolean; key: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
@@ -37,13 +37,13 @@ export function PaymentsView() {
       setFeedback({
         type: replayed ? 'info' : 'success',
         text: replayed
-          ? `IDEMPOTENT REPLAY (X-Idempotency-Replayed: true) — Returned existing ${payment.paymentReference} without duplicate execution!`
-          : `Payment ${payment.paymentReference} created (${payment.status}). Double-entry settlement posted to Ledger!`,
+          ? `IDEMPOTENT TEKRAR (X-Idempotency-Replayed: true) — Çift ödeme yapılmadan mevcut ${payment.paymentReference} kaydı döndürüldü!`
+          : `${payment.paymentReference} ödeme talimatı oluşturuldu (${trStatus(payment.status)}). Çift taraflı muhasebe kaydı işlendi!`,
       });
-      setIdempotencyKey(`pay-key-${Date.now()}`);
+      setIdempotencyKey(`odeme-key-${Date.now()}`);
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Payment creation failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Ödeme talimatı oluşturulamadı.' });
     }
   }
 
@@ -61,10 +61,10 @@ export function PaymentsView() {
       );
       setFeedback({
         type: 'info',
-        text: `Idempotency Verified! X-Idempotency-Replayed=${replayed} for key '${lastSubmitted.key}' -> returned original payment ${payment.paymentReference} (zero double charge).`,
+        text: `Idempotency Doğrulandı! X-Idempotency-Replayed=${replayed} | Anahtar: '${lastSubmitted.key}' -> Çift tahsilat olmadan mevcut ${payment.paymentReference} döndürüldü.`,
       });
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Replay check failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Tekrar testi başarısız oldu.' });
     }
   }
 
@@ -74,27 +74,27 @@ export function PaymentsView() {
       const updated = await api.executePayment(p.id, p.version);
       setFeedback({
         type: 'success',
-        text: `Payment ${updated.paymentReference} executed! DR Accounts Payable / CR Cash & Bank posted.`,
+        text: `${updated.paymentReference} ödemesi gerçekleştirildi! (Borç 2000 Satıcılar / Alacak 1020 Banka yevmiye kaydı kesildi.)`,
       });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Execution failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Ödeme yürütülemedi.' });
     }
   }
 
   async function handleReverse(p: PaymentOrder) {
-    const reason = window.prompt(`Reverse Payment ${p.paymentReference} (Non-destructive compensating ledger reversal)\nReason:`);
+    const reason = window.prompt(`${p.paymentReference} Ödemesi İçin Ters Kayıt\n(Kayıt silinmez, karşı muhasebe fişi kesilir) Gerekçe:`);
     if (!reason) return;
     setFeedback(null);
     try {
       await api.reversePayment(p.id, reason, p.version);
       setFeedback({
         type: 'success',
-        text: `Payment ${p.paymentReference} reversed with mirror-swapped Ledger reversal journal entry.`,
+        text: `${p.paymentReference} ödemesi ters muhasebe kaydıyla iptal edildi.`,
       });
       await load();
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Reversal failed.' });
+      setFeedback({ type: 'error', text: err instanceof ApiError ? err.message : 'Ters kayıt işlemi başarısız oldu.' });
     }
   }
 
@@ -103,29 +103,29 @@ export function PaymentsView() {
       {feedback && (
         <div className={`alert alert-${feedback.type}`}>
           <span>{feedback.text}</span>
-          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Dismiss</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setFeedback(null)}>Kapat</button>
         </div>
       )}
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Create Idempotent Payment Instruction</h3>
+          <h3 className="card-title">Idempotent Ödeme Talimatı Oluştur</h3>
           {lastSubmitted && (
             <button className="btn btn-secondary btn-sm" onClick={() => void handleReplayTest()}>
-              <Repeat size={13} /> Replay Last Key (Test Idempotency)
+              <Repeat size={13} /> Son Anahtarı Tekrar Gönder (Idempotency Testi)
             </button>
           )}
         </div>
 
         {approvedInvoices.length === 0 ? (
           <div style={{ fontSize: 13, color: '#64748b' }}>
-            No Approved invoices awaiting payment right now. Approve an invoice in the <strong>Approvals</strong> tab first.
+            Şu an ödeme bekleyen onaylanmış fatura yok. Önce <strong>Onay Süreçleri</strong> sekmesinden bir faturayı onaylayın.
           </div>
         ) : (
           <form onSubmit={handleCreatePayment}>
             <div className="form-grid" style={{ marginBottom: 14 }}>
               <div className="form-field">
-                <label>Approved Invoice</label>
+                <label>Onaylı Fatura</label>
                 <select value={selectedInvoiceId} onChange={(e) => setSelectedInvoiceId(e.target.value)} required>
                   {approvedInvoices.map((inv) => (
                     <option key={inv.id} value={inv.id}>
@@ -135,16 +135,16 @@ export function PaymentsView() {
                 </select>
               </div>
               <div className="form-field">
-                <label>Payment Rail</label>
+                <label>Ödeme Yöntemi</label>
                 <select value={method} onChange={(e) => setMethod(e.target.value)}>
                   <option value="Eft">EFT</option>
-                  <option value="Fast">FAST Instant</option>
-                  <option value="WireTransfer">Wire Transfer</option>
+                  <option value="Fast">FAST Anlık Transfer</option>
+                  <option value="WireTransfer">Havale</option>
                   <option value="Swift">SWIFT</option>
                 </select>
               </div>
               <div className="form-field">
-                <label>Idempotency-Key Header</label>
+                <label>Idempotency-Key (Benzersiz İstek Anahtarı)</label>
                 <input className="mono" value={idempotencyKey} onChange={(e) => setIdempotencyKey(e.target.value)} required />
               </div>
               <div className="form-field" style={{ justifyContent: 'flex-end' }}>
@@ -155,12 +155,12 @@ export function PaymentsView() {
                     onChange={(e) => setExecuteImmediately(e.target.checked)}
                     style={{ width: 'auto' }}
                   />
-                  Execute &amp; Post Double-Entry Settlement Immediately
+                  Ödemeyi Hemen Gerçekleştir ve Muhasebe Fişini Kes
                 </label>
               </div>
             </div>
             <button type="submit" className="btn btn-primary">
-              <CreditCard size={15} /> Issue Idempotent Payment Order
+              <CreditCard size={15} /> Ödeme Talimatı Oluştur
             </button>
           </form>
         )}
@@ -168,20 +168,20 @@ export function PaymentsView() {
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Payment Instructions Ledger</h3>
-          <span className="badge badge-info">{payments.length} Total Orders</span>
+          <h3 className="card-title">Ödeme Talimatları Listesi</h3>
+          <span className="badge badge-info">Toplam {payments.length} Talimat</span>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Reference &amp; Idempotency Key</th>
-                <th>Invoice &amp; Beneficiary</th>
-                <th className="text-right">Amount</th>
-                <th>Rail</th>
-                <th>Status</th>
-                <th>Reconciled</th>
-                <th>Actions</th>
+                <th>Referans ve Idempotency Anahtarı</th>
+                <th>Fatura ve Alıcı</th>
+                <th className="text-right">Tutar</th>
+                <th>Yöntem</th>
+                <th>Durum</th>
+                <th>Mutabakat</th>
+                <th>İşlemler</th>
               </tr>
             </thead>
             <tbody>
@@ -200,7 +200,7 @@ export function PaymentsView() {
                   <td className="text-right mono" style={{ fontWeight: 700 }}>
                     {formatMoney(p.amount, p.currency)}
                   </td>
-                  <td>{p.method}</td>
+                  <td>{trMethod(p.method)}</td>
                   <td>
                     <span
                       className={`badge ${
@@ -211,7 +211,7 @@ export function PaymentsView() {
                             : 'badge-warning'
                       }`}
                     >
-                      {p.status}
+                      {trStatus(p.status)}
                     </span>
                     {p.executedAtUtc && (
                       <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{formatDateTime(p.executedAtUtc)}</div>
@@ -219,27 +219,27 @@ export function PaymentsView() {
                   </td>
                   <td>
                     <span className={`badge ${p.isReconciled ? 'badge-success' : 'badge-neutral'}`}>
-                      {p.isReconciled ? 'Reconciled' : 'Pending Bank'}
+                      {p.isReconciled ? 'Mutabık' : 'Banka Bekliyor'}
                     </span>
                   </td>
                   <td>
                     <div className="actions-row">
                       {p.status === 'Authorized' && (
                         <button className="btn btn-success btn-sm" onClick={() => void handleExecute(p)}>
-                          <Play size={12} /> Execute
+                          <Play size={12} /> Yürüt
                         </button>
                       )}
                       {p.status === 'Executed' && (
                         <button className="btn btn-secondary btn-sm" onClick={() => void handleReverse(p)}>
-                          <RotateCcw size={12} /> Reverse
+                          <RotateCcw size={12} /> Ters Kayıt
                         </button>
                       )}
                       <button
                         className="btn btn-secondary btn-sm"
-                        onClick={() => void downloadPdf(`/api/reports/payments/${p.id}/voucher.pdf`, `Voucher-${p.paymentReference}.pdf`)}
-                        title="Download QuestPDF Payment Voucher"
+                        onClick={() => void downloadPdf(`/api/reports/payments/${p.id}/voucher.pdf`, `Dekont-${p.paymentReference}.pdf`)}
+                        title="Ödeme Dekontu PDF İndir"
                       >
-                        <FileDown size={12} /> PDF
+                        <FileDown size={12} /> Dekont PDF
                       </button>
                     </div>
                   </td>

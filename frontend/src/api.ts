@@ -58,14 +58,14 @@ async function request<T>(
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
+    let message = `İstek başarısız oldu (${res.status})`;
     let errorCode: string | undefined;
     try {
       const problem = await res.json();
       message = problem.detail || problem.title || message;
       errorCode = problem.errorCode;
     } catch {
-      // ignore non-JSON body
+      // JSON olmayan hata gövdesi
     }
     throw new ApiError(message, res.status, errorCode);
   }
@@ -79,7 +79,7 @@ export async function downloadPdf(path: string, fallbackFileName: string) {
   if (authToken) headers.set('Authorization', `Bearer ${authToken}`);
 
   const res = await fetch(`${API_BASE}${path}`, { headers });
-  if (!res.ok) throw new ApiError('Failed to generate PDF report', res.status);
+  if (!res.ok) throw new ApiError('PDF raporu oluşturulamadı', res.status);
 
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
@@ -93,7 +93,7 @@ export async function downloadPdf(path: string, fallbackFileName: string) {
 }
 
 export const api = {
-  // Identity
+  // Kimlik
   login: async (email: string, password: string) =>
     (await request<LoginResponse>('/api/auth/login', {
       method: 'POST',
@@ -103,10 +103,10 @@ export const api = {
   me: async () => (await request<UserProfile>('/api/auth/me')).data,
   users: async () => (await request<UserProfile[]>('/api/auth/users')).data,
 
-  // Reporting
+  // Raporlama
   dashboard: async () => (await request<ExecutiveDashboard>('/api/reports/dashboard')).data,
 
-  // Invoices
+  // Faturalar
   invoices: async (status?: string, search?: string) => {
     const params = new URLSearchParams();
     if (status) params.set('status', status);
@@ -130,7 +130,7 @@ export const api = {
       body: JSON.stringify({ reason, expectedVersion }),
     })).data,
 
-  // Approvals
+  // Onaylar
   workflows: async (status?: string) =>
     (await request<ApprovalWorkflow[]>(`/api/approvals/workflows${status ? `?status=${status}` : ''}`)).data,
   approvalRules: async () => (await request<ApprovalRule[]>('/api/approvals/rules')).data,
@@ -145,7 +145,7 @@ export const api = {
       body: JSON.stringify({ reason, expectedVersion }),
     })).data,
 
-  // Payments
+  // Ödemeler
   payments: async () => (await request<PaymentOrder[]>('/api/payments')).data,
   createPayment: async (payload: unknown, idempotencyKey: string) => {
     const res = await request<PaymentOrder>('/api/payments', {
@@ -169,7 +169,7 @@ export const api = {
       body: JSON.stringify({ reason, expectedVersion }),
     })).data,
 
-  // Ledger
+  // Muhasebe (Ledger)
   accounts: async () => (await request<LedgerAccount[]>('/api/ledger/accounts')).data,
   journalEntries: async () => (await request<JournalEntry[]>('/api/ledger/entries?take=100')).data,
   trialBalance: async () => (await request<TrialBalance>('/api/ledger/trial-balance')).data,
@@ -184,7 +184,7 @@ export const api = {
       body: JSON.stringify({ reason }),
     })).data,
 
-  // Reconciliation
+  // Mutabakat
   reconciliationSummary: async () =>
     (await request<ReconciliationSummary>('/api/reconciliation/summary')).data,
   importCsvStatement: async (payload: unknown) =>
@@ -202,7 +202,7 @@ export const api = {
       body: JSON.stringify(payload),
     })).data,
 
-  // Audit & System
+  // Denetim ve Sistem
   auditLogs: async (module?: string, search?: string) => {
     const params = new URLSearchParams();
     if (module) params.set('module', module);
@@ -220,15 +220,17 @@ export const api = {
 };
 
 export function formatMoney(amount: number, currency = 'TRY'): string {
-  return new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount) + ` ${currency}`;
+  return (
+    new Intl.NumberFormat('tr-TR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount) + ` ${currency}`
+  );
 }
 
 export function formatDate(iso?: string): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('en-GB', {
+  return new Date(iso).toLocaleDateString('tr-TR', {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -237,7 +239,7 @@ export function formatDate(iso?: string): string {
 
 export function formatDateTime(iso?: string): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString('tr-TR', {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -245,3 +247,89 @@ export function formatDateTime(iso?: string): string {
     minute: '2-digit',
   });
 }
+
+const STATUS_TR: Record<string, string> = {
+  Draft: 'Taslak',
+  Submitted: 'Gönderildi',
+  PendingApproval: 'Onay Bekliyor',
+  Approved: 'Onaylandı',
+  Rejected: 'Reddedildi',
+  ScheduledForPayment: 'Ödeme Planlandı',
+  Paid: 'Ödendi',
+  Reversed: 'Ters Kayıt',
+  InProgress: 'Onay Sürecinde',
+  Waiting: 'Sırada',
+  Pending: 'Bekliyor',
+  Cancelled: 'İptal',
+  Authorized: 'Yetkilendirildi',
+  Processing: 'İşleniyor',
+  Executed: 'Gerçekleşti',
+  Failed: 'Başarısız',
+  Posted: 'İşlendi',
+  Standard: 'Standart',
+  Reversal: 'Ters Kayıt',
+  Adjustment: 'Düzeltme',
+  AutoMatched: 'Otomatik Eşleşti',
+  ManualMatched: 'Manuel Eşleşti',
+  Unmatched: 'Eşleşmedi',
+  Discrepancy: 'Uyuşmazlık',
+};
+
+const ROLE_TR: Record<string, string> = {
+  Admin: 'Yönetici',
+  Accountant: 'Muhasebeci',
+  Manager: 'Müdür',
+  FinanceDirector: 'Finans Direktörü',
+  CFO: 'CFO',
+  Auditor: 'Denetçi',
+};
+
+const ACCOUNT_TYPE_TR: Record<string, string> = {
+  Asset: 'Varlık',
+  Liability: 'Yükümlülük',
+  Equity: 'Özkaynak',
+  Revenue: 'Gelir',
+  Expense: 'Gider',
+};
+
+const STRATEGY_TR: Record<string, string> = {
+  ExactReferenceAndAmount: 'Tam Referans ve Tutar',
+  InvoiceNumberAndAmount: 'Fatura No ve Tutar',
+  IbanAmountAndDateWindow: 'IBAN + Tutar + Tarih',
+  ManualMatch: 'Manuel Eşleştirme',
+  AmountMismatch: 'Tutar Uyuşmazlığı',
+  UnmatchedBankDebit: 'Eşleşmeyen Banka Çıkışı',
+};
+
+const AGING_TR: Record<string, string> = {
+  'Current (Not Due)': 'Vadesi Gelmemiş',
+  '1-30 Days Overdue': '1-30 Gün Gecikmiş',
+  '31-60 Days Overdue': '31-60 Gün Gecikmiş',
+  '60+ Days Overdue': '60+ Gün Gecikmiş',
+};
+
+const MODULE_TR: Record<string, string> = {
+  Identity: 'Kimlik',
+  Invoices: 'Faturalar',
+  Approvals: 'Onaylar',
+  Payments: 'Ödemeler',
+  Ledger: 'Muhasebe',
+  Reconciliation: 'Mutabakat',
+  Audit: 'Denetim',
+  Reporting: 'Raporlama',
+};
+
+const METHOD_TR: Record<string, string> = {
+  Eft: 'EFT',
+  Fast: 'FAST',
+  WireTransfer: 'Havale',
+  Swift: 'SWIFT',
+};
+
+export const trStatus = (v?: string) => (v ? STATUS_TR[v] ?? v : '—');
+export const trRole = (v: string) => ROLE_TR[v] ?? v;
+export const trAccountType = (v: string) => ACCOUNT_TYPE_TR[v] ?? v;
+export const trStrategy = (v?: string) => (v ? STRATEGY_TR[v] ?? v : '—');
+export const trAging = (v: string) => AGING_TR[v] ?? v;
+export const trModule = (v: string) => MODULE_TR[v] ?? v;
+export const trMethod = (v: string) => METHOD_TR[v] ?? v;

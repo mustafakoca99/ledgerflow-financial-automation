@@ -1,6 +1,11 @@
 # LedgerFlow — Finansal Operasyon ve Mutabakat Platformu
 
-[![CI](https://github.com/mustafa/ledgerflow-financial-automation/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![LedgerFlow CI](https://github.com/mustafakoca99/ledgerflow-financial-automation/actions/workflows/ci.yml/badge.svg)](https://github.com/mustafakoca99/ledgerflow-financial-automation/actions/workflows/ci.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
 **LedgerFlow**, şirketlerin **fatura girişi, çok aşamalı finansal onay, idempotent ödeme talimatı yürütme, çift taraflı muhasebe (double-entry ledger), banka hareketi mutabakatı, uyuşmazlık raporlama ve değiştirilemez denetim izi (audit trail)** süreçlerini uçtan uca otomatikleştiren kurumsal bir finansal operasyon platformudur.
 

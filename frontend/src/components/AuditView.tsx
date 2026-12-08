@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, RefreshCw, Send } from 'lucide-react';
-import { api, formatDateTime } from '../api';
+import { api, formatDateTime, trModule } from '../api';
 import type { AuditEntry, AuditIntegrityResult, OutboxMessage } from '../types';
 
 export function AuditView() {
@@ -27,7 +27,7 @@ export function AuditView() {
 
   async function handleDispatchOutbox() {
     const res = await api.processOutbox();
-    setStatusMsg(`Dispatched ${res.processedCount} pending Outbox event(s) to EventBus / RabbitMQ.`);
+    setStatusMsg(`${res.processedCount} bekleyen Outbox olayı olay hattına / RabbitMQ'ya iletildi.`);
     await load();
   }
 
@@ -36,42 +36,45 @@ export function AuditView() {
       {integrity && (
         <div className={`alert ${integrity.isIntact ? 'alert-success' : 'alert-error'}`}>
           <span>
-            <strong>{integrity.isIntact ? 'CRYPTOGRAPHIC CHAIN VERIFIED' : 'INTEGRITY ALERT'}:</strong> {integrity.message}
+            <strong>{integrity.isIntact ? 'KRİPTOGRAFİK ZİNCİR DOĞRULANDI' : 'BÜTÜNLÜK İHLALİ TESPİT EDİLDİ'}:</strong>{' '}
+            {integrity.isIntact
+              ? `Toplam ${integrity.totalChecked} denetim kaydının SHA-256 hash zinciri eksiksiz ve değiştirilmemiş.`
+              : integrity.message}
           </span>
-          <button className="btn btn-sm btn-secondary" onClick={() => setIntegrity(null)}>Dismiss</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setIntegrity(null)}>Kapat</button>
         </div>
       )}
       {statusMsg && (
         <div className="alert alert-info">
           <span>{statusMsg}</span>
-          <button className="btn btn-sm btn-secondary" onClick={() => setStatusMsg(null)}>Dismiss</button>
+          <button className="btn btn-sm btn-secondary" onClick={() => setStatusMsg(null)}>Kapat</button>
         </div>
       )}
 
       <div className="card">
         <div className="card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h3 className="card-title">Immutable Financial Audit Trail (SHA-256 Hash-Chained)</h3>
+            <h3 className="card-title">Değiştirilemez Denetim İzi (SHA-256 Hash Zincirli)</h3>
             <select
               value={moduleFilter}
               onChange={(e) => setModuleFilter(e.target.value)}
               style={{ padding: '6px 10px', borderRadius: 7, border: '1px solid #e2e8f0', fontSize: 12.5 }}
             >
-              <option value="">All Modules</option>
-              <option value="Identity">Identity</option>
-              <option value="Invoices">Invoices</option>
-              <option value="Approvals">Approvals</option>
-              <option value="Payments">Payments</option>
-              <option value="Ledger">Ledger</option>
-              <option value="Reconciliation">Reconciliation</option>
+              <option value="">Tüm Modüller</option>
+              <option value="Identity">Kimlik</option>
+              <option value="Invoices">Faturalar</option>
+              <option value="Approvals">Onaylar</option>
+              <option value="Payments">Ödemeler</option>
+              <option value="Ledger">Muhasebe</option>
+              <option value="Reconciliation">Mutabakat</option>
             </select>
           </div>
           <div className="actions-row">
             <button className="btn btn-success btn-sm" onClick={() => void handleVerify()}>
-              <ShieldCheck size={14} /> Verify Hash Chain
+              <ShieldCheck size={14} /> Hash Zincirini Doğrula
             </button>
             <button className="btn btn-secondary btn-sm" onClick={() => void load()}>
-              <RefreshCw size={14} /> Refresh
+              <RefreshCw size={14} /> Yenile
             </button>
           </div>
         </div>
@@ -81,11 +84,11 @@ export function AuditView() {
             <thead>
               <tr>
                 <th>#</th>
-                <th>Timestamp (UTC)</th>
-                <th>Module &amp; Action</th>
-                <th>Actor</th>
-                <th>Entity</th>
-                <th>SHA-256 Entry Hash</th>
+                <th>Zaman (UTC)</th>
+                <th>Modül ve İşlem</th>
+                <th>Kullanıcı</th>
+                <th>Kayıt</th>
+                <th>SHA-256 Özet (Hash)</th>
               </tr>
             </thead>
             <tbody>
@@ -94,12 +97,12 @@ export function AuditView() {
                   <td className="mono" style={{ fontWeight: 700 }}>{log.sequenceNumber}</td>
                   <td style={{ fontSize: 12 }}>{formatDateTime(log.timestampUtc)}</td>
                   <td>
-                    <span className="badge badge-info" style={{ marginRight: 6 }}>{log.module}</span>
+                    <span className="badge badge-info" style={{ marginRight: 6 }}>{trModule(log.module)}</span>
                     <strong>{log.action}</strong>
                   </td>
                   <td style={{ fontSize: 12 }}>
                     <div>{log.actorEmail}</div>
-                    <div style={{ color: '#64748b' }}>{log.actorRoles || 'System'}</div>
+                    <div style={{ color: '#64748b' }}>{log.actorRoles || 'Sistem'}</div>
                   </td>
                   <td className="mono" style={{ fontSize: 11.5 }}>
                     {log.entityType}<br />
@@ -117,21 +120,21 @@ export function AuditView() {
 
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Transactional Outbox Queue (RabbitMQ / Event Pipeline)</h3>
+          <h3 className="card-title">Transactional Outbox Kuyruğu (RabbitMQ / Olay Akışı)</h3>
           <button className="btn btn-primary btn-sm" onClick={() => void handleDispatchOutbox()}>
-            <Send size={13} /> Dispatch Pending Batch Now
+            <Send size={13} /> Bekleyenleri Şimdi İlet
           </button>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Event Type</th>
-                <th>Occurred (UTC)</th>
-                <th>Processed (UTC)</th>
-                <th>Status</th>
-                <th>Retries</th>
-                <th>Payload</th>
+                <th>Olay Türü</th>
+                <th>Oluşma Zamanı</th>
+                <th>İşlenme Zamanı</th>
+                <th>Durum</th>
+                <th>Deneme</th>
+                <th>İçerik (Payload)</th>
               </tr>
             </thead>
             <tbody>
@@ -142,7 +145,7 @@ export function AuditView() {
                   <td style={{ fontSize: 12 }}>{formatDateTime(m.processedOnUtc)}</td>
                   <td>
                     <span className={`badge ${m.status === 1 ? 'badge-success' : m.status === 0 ? 'badge-warning' : 'badge-danger'}`}>
-                      {m.status === 1 ? 'Processed' : m.status === 0 ? 'Pending' : m.status === 2 ? 'Retrying' : 'DeadLettered'}
+                      {m.status === 1 ? 'İletildi' : m.status === 0 ? 'Bekliyor' : m.status === 2 ? 'Tekrar Deneniyor' : 'Dead-Letter'}
                     </span>
                   </td>
                   <td className="mono">{m.retryCount}</td>

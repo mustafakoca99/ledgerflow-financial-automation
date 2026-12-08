@@ -8,12 +8,12 @@ interface LoginViewProps {
 }
 
 const DEMO_ACCOUNTS = [
-  { email: 'admin@ledgerflow.io', label: 'Admin', role: 'Admin, CFO' },
-  { email: 'accountant@ledgerflow.io', label: 'Accountant', role: 'Accountant (Invoice Creator)' },
-  { email: 'manager@ledgerflow.io', label: 'Manager', role: 'Manager (Tier 1 Approver)' },
-  { email: 'director@ledgerflow.io', label: 'Finance Director', role: 'FinanceDirector (Tier 2)' },
-  { email: 'cfo@ledgerflow.io', label: 'CFO', role: 'CFO (Tier 3 Approver)' },
-  { email: 'auditor@ledgerflow.io', label: 'Auditor', role: 'Auditor (Read-Only)' },
+  { email: 'admin@ledgerflow.io', label: 'Yönetici (Admin)', role: 'Yönetici, CFO' },
+  { email: 'accountant@ledgerflow.io', label: 'Muhasebeci', role: 'Fatura ve Ödeme Oluşturucu' },
+  { email: 'manager@ledgerflow.io', label: 'Müdür', role: '1. Kademe Onaylayıcı' },
+  { email: 'director@ledgerflow.io', label: 'Finans Direktörü', role: '2. Kademe Onaylayıcı' },
+  { email: 'cfo@ledgerflow.io', label: 'CFO', role: '3. Kademe Üst Onay' },
+  { email: 'auditor@ledgerflow.io', label: 'Denetçi', role: 'Salt-Okunur Denetim' },
 ];
 
 export function LoginView({ onAuthenticated }: LoginViewProps) {
@@ -30,7 +30,7 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
       setAuthToken(res.accessToken);
       onAuthenticated(res.user);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to reach LedgerFlow API.');
+      setError(err instanceof ApiError ? err.message : 'LedgerFlow API sunucusuna bağlanılamadı.');
     } finally {
       setLoading(false);
     }
@@ -45,15 +45,14 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
               <div className="brand-mark">LF</div>
               <div>
                 <div className="brand-title" style={{ fontSize: 20 }}>LedgerFlow</div>
-                <div className="brand-sub">Financial Operations &amp; Automation</div>
+                <div className="brand-sub">Finansal Operasyon ve Mutabakat Platformu</div>
               </div>
             </div>
             <p style={{ fontSize: 13.5, lineHeight: 1.6, color: '#cbd5e1', marginBottom: 20 }}>
-              Enterprise Modular Monolith built with Double-Entry Accounting, Idempotent Payments,
-              Multi-Stage Segregation-of-Duties Approvals, and Automated Bank Reconciliation.
+              Çift taraflı muhasebe, idempotent ödeme talimatları, çok aşamalı onay akışı ve otomatik banka mutabakatı sunan finansal operasyon platformu.
             </p>
             <div style={{ fontSize: 11.5, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 8 }}>
-              Quick Sign-In (Demo RBAC Personas)
+              Hızlı Giriş (Test Rolleri)
             </div>
             {DEMO_ACCOUNTS.map((acc) => (
               <button
@@ -75,14 +74,14 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
             ))}
           </div>
           <div style={{ fontSize: 11.5, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6, marginTop: 12 }}>
-            <ShieldCheck size={14} /> Non-destructive Ledger • SHA-256 Audit Chain
+            <ShieldCheck size={14} /> Silinmeyen Kayıtlar • SHA-256 Denetim Zinciri
           </div>
         </div>
 
         <div className="login-right">
-          <h2 style={{ margin: '0 0 6px', fontSize: 22 }}>Sign in to LedgerFlow</h2>
+          <h2 style={{ margin: '0 0 6px', fontSize: 22 }}>LedgerFlow Giriş</h2>
           <p style={{ margin: '0 0 24px', fontSize: 13, color: '#64748b' }}>
-            Switch between Accountant, Manager, Finance Director, and CFO to test Segregation of Duties.
+            Farklı roller arasında geçiş yaparak çok aşamalı onay ve görevler ayrılığı kurallarını test edebilirsiniz.
           </p>
 
           {error && <div className="alert alert-error">{error}</div>}
@@ -94,7 +93,7 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
             }}
           >
             <div className="form-field" style={{ marginBottom: 14 }}>
-              <label>Corporate Email</label>
+              <label>E-posta Adresi</label>
               <input
                 type="email"
                 value={email}
@@ -104,7 +103,7 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
             </div>
 
             <div className="form-field" style={{ marginBottom: 20 }}>
-              <label>Password</label>
+              <label>Parola</label>
               <input
                 type="password"
                 value={password}
@@ -120,7 +119,7 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
               disabled={loading}
             >
               <Lock size={15} />
-              {loading ? 'Authenticating...' : 'Sign In'}
+              {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
               <ArrowRight size={15} />
             </button>
           </form>
@@ -136,9 +135,9 @@ export function LoginView({ onAuthenticated }: LoginViewProps) {
               color: '#475569',
             }}
           >
-            <strong>Demo Password:</strong> <span className="mono">LedgerFlow123!</span>
+            <strong>Test Parolası:</strong> <span className="mono">LedgerFlow123!</span>
             <br />
-            Every action is cryptographically logged to the immutable SHA-256 Audit Trail.
+            Sistemdeki tüm finansal hareketler değiştirilemez SHA-256 denetim zincirine kaydedilir.
           </div>
         </div>
       </div>
