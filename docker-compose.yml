@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: ledgerflow-postgres
+    environment:
+      POSTGRES_DB: ledgerflow
+      POSTGRES_USER: ledgerflow
+      POSTGRES_PASSWORD: ledgerflow_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - ledgerflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerflow -d ledgerflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ledgerflow-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: ledgerflow-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ledgerflow
+      RABBITMQ_DEFAULT_PASS: ledgerflow_dev
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/LedgerFlow.Api/Dockerfile
+    container_name: ledgerflow-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Database__Provider: PostgreSql
+      ConnectionStrings__PostgreSql: Host=postgres;Port=5432;Database=ledgerflow;Username=ledgerflow;Password=ledgerflow_dev
+      ConnectionStrings__Redis: redis:6379
+      Redis__Enabled: "true"
+      RabbitMq__Enabled: "true"
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__UserName: ledgerflow
+      RabbitMq__Password: ledgerflow_dev
+      Hangfire__Enabled: "true"
+    ports:
+      - "5000:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ledgerflow-frontend
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+volumes:
+  ledgerflow_pgdata:

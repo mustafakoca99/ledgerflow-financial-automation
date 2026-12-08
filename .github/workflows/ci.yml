@@ -1,0 +1,50 @@
+name: LedgerFlow CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend:
+    name: Build & Test (.NET 10 Modular Monolith)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore LedgerFlow.sln
+
+      - name: Build solution
+        run: dotnet build LedgerFlow.sln --configuration Release --no-restore
+
+      - name: Run unit & integration tests
+        run: dotnet test LedgerFlow.sln --configuration Release --no-build --verbosity normal
+
+  frontend:
+    name: Typecheck & Build (React + TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check & Vite build
+        run: npm run build

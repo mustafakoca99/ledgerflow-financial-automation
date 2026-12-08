@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Shared\LedgerFlow.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Invoices\LedgerFlow.Modules.Invoices.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Approvals\LedgerFlow.Modules.Approvals.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\LedgerFlow.Modules.Ledger.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reconciliation\LedgerFlow.Modules.Reconciliation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Audit\LedgerFlow.Modules.Audit.csproj" />
+  </ItemGroup>
+</Project>

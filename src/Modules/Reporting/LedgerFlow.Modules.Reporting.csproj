@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>LedgerFlow.Modules.Reporting</RootNamespace>
+    <AssemblyName>LedgerFlow.Modules.Reporting</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\LedgerFlow.Shared.csproj" />
+    <ProjectReference Include="..\Ledger\LedgerFlow.Modules.Ledger.csproj" />
+    <ProjectReference Include="..\Reconciliation\LedgerFlow.Modules.Reconciliation.csproj" />
+    <ProjectReference Include="..\Payments\LedgerFlow.Modules.Payments.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="QuestPDF" Version="2025.7.0" />
+  </ItemGroup>
+</Project>

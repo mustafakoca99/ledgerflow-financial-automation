@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>LedgerFlow.Api</RootNamespace>
+    <AssemblyName>LedgerFlow.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\LedgerFlow.Shared.csproj" />
+    <ProjectReference Include="..\Modules\Identity\LedgerFlow.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Invoices\LedgerFlow.Modules.Invoices.csproj" />
+    <ProjectReference Include="..\Modules\Approvals\LedgerFlow.Modules.Approvals.csproj" />
+    <ProjectReference Include="..\Modules\Payments\LedgerFlow.Modules.Payments.csproj" />
+    <ProjectReference Include="..\Modules\Ledger\LedgerFlow.Modules.Ledger.csproj" />
+    <ProjectReference Include="..\Modules\Reconciliation\LedgerFlow.Modules.Reconciliation.csproj" />
+    <ProjectReference Include="..\Modules\Audit\LedgerFlow.Modules.Audit.csproj" />
+    <ProjectReference Include="..\Modules\Reporting\LedgerFlow.Modules.Reporting.csproj" />
+    <ProjectReference Include="..\Workers\LedgerFlow.Workers.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.20" />
+    <PackageReference Include="Hangfire.MemoryStorage" Version="1.8.1.1" />
+    <PackageReference Include="Hangfire.PostgreSql" Version="1.20.12" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
+  </ItemGroup>
+</Project>
